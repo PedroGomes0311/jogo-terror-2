@@ -1,0 +1,8 @@
+PESADELO 3D - VERSAO VERCEL (SINGLE-PLAYER)
+
+Como publicar na Vercel:
+1. Extraia este ZIP.
+2. Coloque o arquivo do modelo 3D do monstro dentro da pasta models/:
+   models/monstro2_2.glb
+3. Suba toda a pasta para um repositorio no GitHub (ou arraste na Vercel CLI).
+4. Na Vercel, importe o repositorio e clique em Deploy (Framework Preset: Other).

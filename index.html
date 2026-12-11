@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Pesadelo 3D - Jogo Completo</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; color: white; user-select: none; }
+        #hud {
+            position: absolute; top: 20px; left: 20px; z-index: 10;
+            background: rgba(10, 10, 15, 0.78); padding: 15px 20px; border-radius: 8px;
+            border: 1px solid #444; pointer-events: none; min-width: 260px;
+            display: none;
+        }
+        #hud h2 { margin: 0 0 8px 0; font-size: 18px; color: #e63946; letter-spacing: 1px; }
+        .hud-row { font-size: 14px; margin-bottom: 6px; }
+        #keys-list { font-size: 13px; color: #ffd166; margin: 4px 0 8px 0; padding-left: 16px; }
+        #spawn-alert {
+            position: absolute; top: 20px; right: 20px; z-index: 10;
+            background: rgba(120, 0, 0, 0.85); padding: 12px 18px; border-radius: 8px;
+            border: 1px solid #ff4d4d; font-weight: bold; font-size: 16px;
+            display: none;
+        }
+        #battery-bar-bg {
+            width: 100%; height: 8px; background: #333; border-radius: 4px; overflow: hidden; margin-top: 4px;
+        }
+        #battery-bar {
+            width: 100%; height: 100%; background: #ffd166; transition: width 0.2s, background 0.2s;
+        }
+        #crosshair {
+            position: absolute; top: 50%; left: 50%; width: 6px; height: 6px;
+            background: rgba(255,255,255,0.7); border-radius: 50%;
+            transform: translate(-50%, -50%); pointer-events: none; z-index: 10;
+            display: none;
+        }
+        #interact-prompt {
+            position: absolute; top: 56%; left: 50%; transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.82); padding: 8px 16px; border-radius: 6px;
+            border: 1px solid #ffd166; font-size: 15px; font-weight: bold; color: #fff;
+            display: none; pointer-events: none; z-index: 12; text-align: center;
+        }
+        #safe-banner {
+            position: absolute; top: 24%; left: 50%; transform: translateX(-50%);
+            background: rgba(6, 78, 59, 0.92); padding: 14px 26px; border-radius: 8px;
+            border: 2px solid #10b981; font-size: 18px; font-weight: bold; color: #ecfdf5;
+            display: none; pointer-events: none; z-index: 16; text-align: center;
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.45);
+        }
+        #toast-msg {
+            position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+            background: rgba(20, 20, 30, 0.9); padding: 10px 22px; border-radius: 6px;
+            border: 1px solid #888; font-size: 15px; color: #ffd166;
+            display: none; pointer-events: none; z-index: 15;
+        }
+
+        /* --- TELA DE INÍCIO COM ESCOLHA DE MAPAS --- */
+        #start-screen {
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at center, rgba(25, 5, 10, 0.88) 0%, rgba(3, 3, 6, 0.98) 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 30; text-align: center; padding: 20px;
+        }
+        #start-screen .subtitle {
+            font-size: 13px; letter-spacing: 5px; color: #9ca3af; text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        #start-screen h1 {
+            font-size: 50px; color: #e63946; margin: 0 0 12px 0; letter-spacing: 4px;
+            text-shadow: 0 0 28px rgba(230, 57, 70, 0.65);
+        }
+        #start-screen p {
+            font-size: 14px; color: #cbd5e1; max-width: 560px; line-height: 1.5;
+            margin-bottom: 24px;
+        }
+
+        .map-selector-title {
+            font-size: 13px; text-transform: uppercase; letter-spacing: 2px;
+            color: #ffd166; margin-bottom: 12px; font-weight: bold;
+        }
+        .maps-grid {
+            display: flex; gap: 14px; margin-bottom: 30px; flex-wrap: wrap; justify-content: center;
+        }
+        .map-card {
+            width: 195px; padding: 14px 16px; border-radius: 8px; cursor: pointer;
+            background: rgba(15, 23, 42, 0.85); border: 2px solid #334155;
+            text-align: left; transition: all 0.18s;
+        }
+        .map-card:hover {
+            border-color: #94a3b8; transform: translateY(-2px);
+        }
+        .map-card.selected {
+            border-color: #e63946;
+            background: rgba(127, 29, 29, 0.35);
+            box-shadow: 0 0 20px rgba(230, 57, 70, 0.4);
+        }
+        .map-card h3 {
+            margin: 0 0 6px 0; font-size: 16px; color: #fff;
+        }
+        .map-card span {
+            display: block; font-size: 12px; color: #94a3b8; line-height: 1.4;
+        }
+
+        .menu-buttons {
+            display: flex; flex-direction: column; gap: 14px; width: 260px;
+        }
+        .menu-btn {
+            padding: 14px 28px; font-size: 18px; font-weight: bold; letter-spacing: 2px;
+            border-radius: 6px; cursor: pointer; text-transform: uppercase;
+            transition: transform 0.15s, background 0.2s, box-shadow 0.2s, border-color 0.2s;
+        }
+        #btn-start {
+            background: #b91c1c; color: #fff; border: 2px solid #ef4444;
+            box-shadow: 0 0 20px rgba(220, 38, 38, 0.45);
+        }
+        #btn-start:hover {
+            background: #dc2626; transform: scale(1.04);
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.75);
+        }
+        #btn-exit {
+            background: rgba(20, 20, 28, 0.85); color: #cbd5e1; border: 2px solid #475569;
+        }
+        #btn-exit:hover {
+            background: rgba(45, 45, 60, 0.95); color: #fff; border-color: #94a3b8;
+            transform: scale(1.04);
+        }
+
+        #overlay {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.88);
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 20; text-align: center; cursor: pointer;
+        }
+        #overlay h1 { font-size: 40px; color: #d90429; margin-bottom: 10px; }
+        #overlay p { font-size: 16px; color: #ccc; max-width: 560px; line-height: 1.5; }
+        #danger-vignette {
+            position: absolute; inset: 0; pointer-events: none; z-index: 5;
+            box-shadow: inset 0 0 100px rgba(255, 0, 0, 0);
+            transition: box-shadow 0.2s;
+        }
+    </style>
+</head>
+<body>
+
+<div id="danger-vignette"></div>
+<div id="crosshair"></div>
+<div id="interact-prompt">Pressione [E]</div>
+<div id="safe-banner">O monstro se afastou da área. Você pode sair com segurança [E].</div>
+<div id="toast-msg"></div>
+
+<div id="hud">
+    <h2 id="hud-map-title">MANSÃO SOMBRIA</h2>
+    <div class="hud-row">Local: <strong id="floor-indicator">1º Andar (Térreo)</strong></div>
+    <div class="hud-row"><strong>Chaves no Inventário:</strong></div>
+    <ul id="keys-list"><li>Nenhuma chave</li></ul>
+    <div class="hud-row">
+        Lanterna [F]: <span id="battery-text">100%</span>
+        <div id="battery-bar-bg"><div id="battery-bar"></div></div>
+    </div>
+    <div style="font-size: 11px; color: #aaa; margin-top: 10px;">
+        WASD: Mover | Shift: Correr | E: Interagir / Esconder | F: Lanterna
+    </div>
+</div>
+
+<div id="spawn-alert">O monstro despertará em: <span id="timer-val">25</span>s</div>
+
+<!-- TELA INICIAL -->
+<div id="start-screen">
+    <div class="subtitle">Sobrevivência Terror 3D</div>
+    <h1>PESADELO 3D</h1>
+    <p>Todas as salas são seladas e trancadas. Encontre as chaves para destrancar cada setor, economize sua lanterna e esconda-se nos armários antes que a criatura o encontre.</p>
+
+    <div class="map-selector-title">Selecione o Mapa</div>
+    <div class="maps-grid">
+        <div class="map-card selected" data-map="mansao">
+            <h3>🏰 A Mansão Sombria</h3>
+            <span>2 andares, 3 salas trancadas e portão de saída.</span>
+        </div>
+        <div class="map-card" data-map="labirinto">
+            <h3>🧱 Labirinto de Pedra</h3>
+            <span>Câmaras seladas por grades e corredores estreitos.</span>
+        </div>
+        <div class="map-card" data-map="hospital">
+            <h3>🏥 Hospital Abandonado</h3>
+            <span>Enfermarias trancadas, ala cirúrgica e emergência.</span>
+        </div>
+    </div>
+
+    <div class="menu-buttons">
+        <button id="btn-start" class="menu-btn">Start</button>
+        <button id="btn-exit" class="menu-btn">Sair</button>
+    </div>
+</div>
+
+<div id="overlay">
+    <h1>JOGO PAUSADO</h1>
+    <p>Clique na tela para voltar a jogar.</p>
+</div>
+
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+    // --- PROTEÇÕES CLIENT-SIDE ---
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('keydown', (e) => {
+        if (
+            e.key === 'F12' ||
+            (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) ||
+            (e.ctrlKey && e.key.toUpperCase() === 'U')
+        ) {
+            e.preventDefault();
+        }
+    });
+
+    // --- DEFINIÇÃO DOS 3 MAPAS COM SALAS TOTALMENTE FECHADAS ---
+    const MAPS = {
+        mansao: {
+            id: 'mansao',
+            name: 'A Mansão Sombria',
+            spawnPos: { x: 0, y: 1.7, z: 17 },
+            monsterSpawn: { x: 0, y: 0, z: -18 },
+            items: [
+                { id: 'key_west', name: 'Chave de Bronze (Ala Oeste)', x: 0, y: 1.0, z: -16, color: 0xffbe0b, collected: false },
+                { id: 'key_east', name: 'Chave Azul (Escritório Leste)', x: -15, y: 1.0, z: -14, color: 0x3a86ff, collected: false },
+                { id: 'key_upper', name: 'Chave Rubi (Suíte Superior)', x: 15, y: 1.0, z: -14, color: 0xe63946, collected: false },
+                { id: 'key_exit', name: 'Chave Mestra da Saída', x: -16, y: 5.5, z: -14, color: 0x06d6a0, collected: false }
+            ],
+            doors: [
+                { id: 'door_west', name: 'Porta da Ala Oeste', requiredKey: 'key_west', x: -9, y: 1.65, z: 0, rotY: Math.PI / 2, unlocked: false, open: false, isExit: false },
+                { id: 'door_east', name: 'Porta do Escritório Leste', requiredKey: 'key_east', x: 9, y: 1.65, z: 0, rotY: Math.PI / 2, unlocked: false, open: false, isExit: false },
+                { id: 'door_upper', name: 'Porta da Suíte Superior', requiredKey: 'key_upper', x: -11, y: 6.15, z: -6, rotY: Math.PI / 2, unlocked: false, open: false, isExit: false },
+                { id: 'door_exit', name: 'Portão Principal de Saída', requiredKey: 'key_exit', x: 0, y: 1.65, z: 21.8, rotY: 0, unlocked: false, open: false, isExit: true }
+            ],
+            lockers: [
+                { id: 'locker_1', x: -7.8, y: 0, z: 14, rotY: Math.PI / 2, occupied: false, monsterWasNear: false },
+                { id: 'locker_2', x: -19, y: 0, z: -8, rotY: Math.PI / 2, occupied: false, monsterWasNear: false },
+                { id: 'locker_3', x: 19, y: 0, z: 12, rotY: -Math.PI / 2, occupied: false, monsterWasNear: false },
+                { id: 'locker_4', x: -19, y: 4.5, z: 14, rotY: Math.PI / 2, occupied: false, monsterWasNear: false },
+                { id: 'locker_5', x: 19, y: 4.5, z: -14, rotY: -Math.PI / 2, occupied: false, monsterWasNear: false }
+            ],
+            batteries: [
+                { id: 'bat_1', x: -15, y: 0, z: 15, taken: false },
+                { id: 'bat_2', x: 15, y: 0, z: -15, taken: false },
+                { id: 'bat_3', x: -16, y: 4.5, z: -12, taken: false },
+                { id: 'bat_4', x: 16, y: 4.5, z: 15, taken: false }
+            ],
+            waypoints: [
+                { x: 0, y: 0, z: -16 },
+                { x: -5, y: 0, z: 0 },
+                { x: 0, y: 0, z: 14 },
+                { x: 5, y: 0, z: 0 },
+                { x: 0, y: 0, z: 6 },
+                { x: 0, y: 4.5, z: -4 },
+                { x: 15, y: 4.5, z: -14 },
+                { x: 15, y: 4.5, z: 14 },
+                { x: 0, y: 4.5, z: -4 },
+                { x: 0, y: 0, z: 6 }
+            ]
+        },
+        labirinto: {
+            id: 'labirinto',
+            name: 'O Labirinto de Pedra',
+            spawnPos: { x: 0, y: 1.7, z: 18 },
+            monsterSpawn: { x: 0, y: 0, z: -18 },
+            items: [
+                { id: 'key_west', name: 'Chave de Cobre (Câmara Oeste)', x: 0, y: 1.0, z: -14, color: 0xffbe0b, collected: false },
+                { id: 'key_east', name: 'Chave Azul (Câmara Leste)', x: -15, y: 1.0, z: -15, color: 0x3a86ff, collected: false },
+                { id: 'key_exit', name: 'Chave de Ferro do Portão', x: 15, y: 1.0, z: -15, color: 0x06d6a0, collected: false }
+            ],
+            doors: [
+                { id: 'door_west', name: 'Grade da Câmara Oeste', requiredKey: 'key_west', x: -8, y: 1.65, z: -6, rotY: Math.PI / 2, unlocked: false, open: false, isExit: false },
+                { id: 'door_east', name: 'Grade da Câmara Leste', requiredKey: 'key_east', x: 8, y: 1.65, z: -6, rotY: Math.PI / 2, unlocked: false, open: false, isExit: false },
+                { id: 'door_exit', name: 'Saída do Labirinto', requiredKey: 'key_exit', x: 0, y: 1.65, z: 21.8, rotY: 0, unlocked: false, open: false, isExit: true }
+            ],
+            lockers: [
+                { id: 'locker_1', x: -6.8, y: 0, z: 12, rotY: Math.PI / 2, occupied: false, monsterWasNear: false },
+                { id: 'locker_2', x: -19, y: 0, z: 2, rotY: Math.PI / 2, occupied: false, monsterWasNear: false },
+                { id: 'locker_3', x: 6.8, y: 0, z: 4, rotY: -Math.PI / 2, occupied: false, monsterWasNear: false },
+                { id: 'locker_4', x: 19, y: 0, z: -12, rotY: -Math.PI / 2, occupied: false, monsterWasNear: false }
+            ],
+            batteries: [
+                { id: 'bat_1', x: -12, y: 0, z: 16, taken: false },
+                { id: 'bat_2', x: 12, y: 0, z: 14, taken: false },
+                { id: 'bat_3', x: 0, y: 0, z: -10, taken: false }
+            ],
+            waypoints: [
+                { x: 0, y: 0, z: -16 },
+                { x: -4, y: 0, z: 0 },
+                { x: 0, y: 0, z: 14 },
+                { x: 4, y: 0, z: 0 }
+            ]
+        },
+        hospital: {
+            id: 'hospital',
+            name: 'Hospital Abandonado',
+            spawnPos: { x: 0, y: 1.7, z: 18 },
+            monsterSpawn: { x: 0, y: 0, z: -19 },
+            items: [
+                { id: 'key_west', name: 'Cartão Enfermaria Oeste', x: 0, y: 1.0, z: -16, color: 0xffbe0b, collected: false },
+                { id: 'key_east', name: 'Cartão Ala Cirúrgica Leste', x: -15, y: 1.0, z: -15, color: 0x3a86ff, collected: false },
+                { id: 'key_exit', name: 'Chave da Ambulância (Saída)', x: 15, y: 1.0, z: -15, color: 0x06d6a0, collected: false }
+            ],
+            doors: [
+                { id: 'door_west', name: 'Porta da Enfermaria Oeste', requiredKey: 'key_west', x: -8, y: 1.65, z: 0, rotY: Math.PI / 2, unlocked: false, open: false, isExit: false },
+                { id: 'door_east', name: 'Porta da Ala Cirúrgica', requiredKey: 'key_east', x: 8, y: 1.65, z: 0, rotY: Math.PI / 2, unlocked: false, open: false, isExit: false },
+                { id: 'door_exit', name: 'Portas da Emergência (Saída)', requiredKey: 'key_exit', x: 0, y: 1.65, z: 21.8, rotY: 0, unlocked: false, open: false, isExit: true }
+            ],
+            lockers: [
+                { id: 'locker_1', x: -6.8, y: 0, z: 14, rotY: Math.PI / 2, occupied: false, monsterWasNear: false },
+                { id: 'locker_2', x: -19, y: 0, z: -12, rotY: Math.PI / 2, occupied: false, monsterWasNear: false },
+                { id: 'locker_3', x: 6.8, y: 0, z: 10, rotY: -Math.PI / 2, occupied: false, monsterWasNear: false },
+                { id: 'locker_4', x: 19, y: 0, z: 4, rotY: -Math.PI / 2, occupied: false, monsterWasNear: false }
+            ],
+            batteries: [
+                { id: 'bat_1', x: -14, y: 0, z: 15, taken: false },
+                { id: 'bat_2', x: 14, y: 0, z: 15, taken: false },
+                { id: 'bat_3', x: -15, y: 0, z: -15, taken: false }
+            ],
+            waypoints: [
+                { x: 0, y: 0, z: -16 },
+                { x: -4, y: 0, z: 0 },
+                { x: 0, y: 0, z: 14 },
+                { x: 4, y: 0, z: 0 }
+            ]
+        }
+    };
+
+    let selectedMapId = 'mansao';
+    let currentMapId = 'mansao';
+    let activeMapState = JSON.parse(JSON.stringify(MAPS.mansao));
+
+    let gameStarted = false;
+    let isAlive = true;
+    let hasEscaped = false;
+    let isHidden = false;
+    let hiddenLockerId = null;
+    let myKeyIds = [];
+    let myKeyNames = [];
+
+    let spawnTimer = 25;
+    let spawnCountdownAcc = 0;
+    let currentWaypoint = 0;
+    const monsterState = {
+        x: 0,
+        y: 0,
+        z: -18,
+        active: false,
+        chasing: false,
+        attacking: false,
+        speed: 3.1
+    };
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x040407);
+    scene.fog = new THREE.FogExp2(0x040407, 0.038);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(0, 1.7, 17);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new PointerLockControls(camera, document.body);
+    const startScreen = document.getElementById('start-screen');
+    const overlay = document.getElementById('overlay');
+    const btnStart = document.getElementById('btn-start');
+    const btnExit = document.getElementById('btn-exit');
+
+    const mapCards = document.querySelectorAll('.map-card');
+    mapCards.forEach(card => {
+        card.addEventListener('click', () => {
+            mapCards.forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            selectedMapId = card.getAttribute('data-map');
+            initMatch(selectedMapId);
+        });
+    });
+
+    function initMatch(mapId) {
+        const template = MAPS[mapId] || MAPS.mansao;
+        currentMapId = template.id;
+        activeMapState = JSON.parse(JSON.stringify(template));
+
+        isAlive = true;
+        hasEscaped = false;
+        isHidden = false;
+        hiddenLockerId = null;
+        myKeyIds = [];
+        myKeyNames = [];
+        updateKeysUI();
+
+        battery = 100;
+        flashlightOn = true;
+        updateFlashlightVisual();
+
+        spawnTimer = 25;
+        spawnCountdownAcc = 0;
+        currentWaypoint = 0;
+
+        monsterState.x = activeMapState.monsterSpawn.x;
+        monsterState.y = activeMapState.monsterSpawn.y;
+        monsterState.z = activeMapState.monsterSpawn.z;
+        monsterState.active = false;
+        monsterState.chasing = false;
+        monsterState.attacking = false;
+        monsterGroup.visible = false;
+
+        document.getElementById('hud-map-title').innerText = activeMapState.name.toUpperCase();
+        document.getElementById('safe-banner').style.display = 'none';
+        document.getElementById('danger-vignette').style.boxShadow = 'inset 0 0 100px rgba(255, 0, 0, 0)';
+
+        buildMapEnvironment(currentMapId);
+        buildDoors(activeMapState.doors);
+        buildLockers(activeMapState.lockers);
+        buildBatteries(activeMapState.batteries);
+        spawnItems(activeMapState.items);
+        updateSpawnUI(spawnTimer, false);
+
+        camera.position.set(activeMapState.spawnPos.x, activeMapState.spawnPos.y, activeMapState.spawnPos.z);
+        camera.rotation.set(0, 0, 0);
+    }
+
+    function returnToMainMenu(statusBannerHtml = '') {
+        gameStarted = false;
+        isAlive = true;
+        hasEscaped = false;
+        isHidden = false;
+        hiddenLockerId = null;
+
+        if (controls.isLocked) {
+            controls.unlock();
+        }
+
+        overlay.style.display = 'none';
+        document.getElementById('hud').style.display = 'none';
+        document.getElementById('spawn-alert').style.display = 'none';
+        document.getElementById('crosshair').style.display = 'none';
+        document.getElementById('interact-prompt').style.display = 'none';
+        document.getElementById('safe-banner').style.display = 'none';
+        document.getElementById('danger-vignette').style.boxShadow = 'inset 0 0 100px rgba(255, 0, 0, 0)';
+
+        let resultBanner = document.getElementById('menu-result-banner');
+        if (!resultBanner) {
+            resultBanner = document.createElement('div');
+            resultBanner.id = 'menu-result-banner';
+            resultBanner.style.cssText = 'margin-bottom: 18px; padding: 10px 22px; border-radius: 6px; font-weight: bold; font-size: 16px;';
+            startScreen.insertBefore(resultBanner, startScreen.querySelector('.map-selector-title'));
+        }
+
+        if (statusBannerHtml) {
+            resultBanner.innerHTML = statusBannerHtml;
+            resultBanner.style.display = 'block';
+        } else {
+            resultBanner.style.display = 'none';
+        }
+
+        startScreen.style.display = 'flex';
+    }
+
+    btnStart.addEventListener('click', () => {
+        initMatch(selectedMapId);
+        gameStarted = true;
+        startScreen.style.display = 'none';
+        document.getElementById('hud').style.display = 'block';
+        document.getElementById('spawn-alert').style.display = 'block';
+        document.getElementById('crosshair').style.display = 'block';
+        controls.lock();
+    });
+
+    btnExit.addEventListener('click', () => {
+        startScreen.innerHTML = `
+            <h1>VOCÊ SAIU DO JOGO</h1>
+            <p>Sessão encerrada com segurança. Você já pode fechar esta aba ou recarregar a página para jogar novamente.</p>
+            <div class="menu-buttons">
+                <button class="menu-btn" id="btn-reload" style="background:#1e293b; color:#fff; border:2px solid #475569;">Voltar ao Menu</button>
+            </div>
+        `;
+        document.getElementById('btn-reload').addEventListener('click', () => location.reload());
+    });
+
+    overlay.addEventListener('click', () => {
+        if (gameStarted && isAlive && !hasEscaped) controls.lock();
+    });
+
+    controls.addEventListener('lock', () => {
+        overlay.style.display = 'none';
+    });
+
+    controls.addEventListener('unlock', () => {
+        if (gameStarted && isAlive && !hasEscaped) {
+            overlay.innerHTML = `
+                <h1>JOGO PAUSADO</h1>
+                <p>Clique na tela para continuar jogando.</p>
+                <button id="btn-back-menu" class="menu-btn" style="margin-top:20px; background:#1e293b; color:#fff; border:2px solid #64748b;">Sair para o Menu</button>
+            `;
+            overlay.style.display = 'flex';
+            document.getElementById('btn-back-menu').addEventListener('click', (e) => {
+                e.stopPropagation();
+                returnToMainMenu();
+            });
+        }
+    });
+
+    const ambientLight = new THREE.AmbientLight(0x1a1d2b, 0.65);
+    scene.add(ambientLight);
+
+    // --- LANTERNA 3D ---
+    let flashlightOn = true;
+    let battery = 100;
+
+    const flashlightGroup = new THREE.Group();
+    const bodyMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.03, 0.24, 16),
+        new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.8, roughness: 0.3 })
+    );
+    bodyMesh.rotation.x = Math.PI / 2;
+    flashlightGroup.add(bodyMesh);
+
+    const headMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.038, 0.07, 16),
+        new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.9, roughness: 0.2 })
+    );
+    headMesh.rotation.x = Math.PI / 2;
+    headMesh.position.z = -0.14;
+    flashlightGroup.add(headMesh);
+
+    const lensMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const lensMesh = new THREE.Mesh(new THREE.CircleGeometry(0.047, 16), lensMat);
+    lensMesh.position.z = -0.176;
+    lensMesh.rotation.y = Math.PI;
+    flashlightGroup.add(lensMesh);
+
+    const spotLight = new THREE.SpotLight(0xfff9e6, 14.0, 45, Math.PI / 3.8, 0.38, 0.85);
+    spotLight.position.set(0, 0, -0.18);
+    spotLight.target.position.set(0, 0, -5);
+    flashlightGroup.add(spotLight);
+    flashlightGroup.add(spotLight.target);
+
+    flashlightGroup.position.set(0.32, -0.28, -0.45);
+    camera.add(flashlightGroup);
+    scene.add(camera);
+
+    window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'f' && gameStarted && isAlive && !hasEscaped) {
+            if (battery > 2) {
+                flashlightOn = !flashlightOn;
+                updateFlashlightVisual();
+            }
+        }
+        if (k === 'e' && gameStarted && controls.isLocked && isAlive && !hasEscaped) {
+            handleInteract();
+        }
+    });
+
+    function updateFlashlightVisual() {
+        spotLight.visible = flashlightOn;
+        lensMat.color.setHex(flashlightOn ? 0xffffff : 0x222222);
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+        if (!gameStarted) return;
+        const el = document.getElementById('toast-msg');
+        el.innerText = msg;
+        el.style.display = 'block';
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.style.display = 'none', 3200);
+    }
+
+    let safeBannerTimeout = null;
+    function showSafeBanner() {
+        if (!gameStarted) return;
+        const el = document.getElementById('safe-banner');
+        el.style.display = 'block';
+        clearTimeout(safeBannerTimeout);
+        safeBannerTimeout = setTimeout(() => el.style.display = 'none', 5000);
+    }
+
+    function updateSpawnUI(seconds, active) {
+        const alertBox = document.getElementById('spawn-alert');
+        if (active || seconds <= 0) {
+            alertBox.innerHTML = "⚠️ O PERSEGUIDOR ESTÁ CAÇANDO!";
+            alertBox.style.background = "rgba(180, 0, 0, 0.9)";
+        } else {
+            alertBox.innerHTML = `O monstro despertará em: <span id="timer-val">${Math.ceil(seconds)}</span>s`;
+            alertBox.style.background = "rgba(120, 0, 0, 0.85)";
+        }
+    }
+
+    function updateKeysUI() {
+        const ul = document.getElementById('keys-list');
+        if (myKeyNames.length === 0) {
+            ul.innerHTML = '<li>Nenhuma chave</li>';
+        } else {
+            ul.innerHTML = myKeyNames.map(k => `<li>🔑 ${k}</li>`).join('');
+        }
+    }
+
+    // --- CONSTRUTOR DE MAPAS COM SALAS TOTALMENTE FECHADAS ---
+    const mapGroup = new THREE.Group();
+    scene.add(mapGroup);
+    let staticWalls = [];
+    let monsterWallBoxes = [];
+
+    function createWall(x, yCenter, z, width, height, depth, mat, blockMonster = true) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat);
+        mesh.position.set(x, yCenter, z);
+        mapGroup.add(mesh);
+        const box = new THREE.Box3().setFromObject(mesh);
+        staticWalls.push(box);
+        if (blockMonster) {
+            monsterWallBoxes.push(box);
+        }
+        return mesh;
+    }
+
+    function buildMapEnvironment(mapId) {
+        currentMapId = mapId;
+        while (mapGroup.children.length > 0) {
+            mapGroup.remove(mapGroup.children[0]);
+        }
+        staticWalls = [];
+        monsterWallBoxes = [];
+
+        if (mapId === 'mansao') {
+            scene.background = new THREE.Color(0x040407);
+            scene.fog = new THREE.FogExp2(0x040407, 0.038);
+
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0x2b2d42, roughness: 0.85 });
+            const upperWallMat = new THREE.MeshStandardMaterial({ color: 0x3a2e39, roughness: 0.85 });
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1d, roughness: 0.8 });
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x3d2817, roughness: 0.7 });
+
+            const groundFloor = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), floorMat);
+            groundFloor.rotation.x = -Math.PI / 2;
+            mapGroup.add(groundFloor);
+
+            const roof = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), wallMat);
+            roof.rotation.x = Math.PI / 2;
+            roof.position.y = 9.0;
+            mapGroup.add(roof);
+
+            const createSlab = (x, z, w, d) => {
+                const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, d), woodMat);
+                s.position.set(x, 4.35, z);
+                mapGroup.add(s);
+            };
+            createSlab(-14.5, 0, 15, 44);
+            createSlab(14.5, 0, 15, 44);
+            createSlab(0, -14.5, 14, 15);
+            createSlab(0, 15, 14, 14);
+
+            // Escadaria Central
+            const rampLength = Math.hypot(10, 4.5);
+            const rampAngle = Math.atan2(4.5, 10);
+            const rampMesh = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.3, rampLength), woodMat);
+            rampMesh.position.set(0, 2.25, 1.0);
+            rampMesh.rotation.x = rampAngle;
+            mapGroup.add(rampMesh);
+
+            for (let i = 0; i <= 14; i++) {
+                const t = i / 14;
+                const step = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.2, 0.6), wallMat);
+                step.position.set(0, t * 4.4 + 0.1, 6 - t * 10);
+                mapGroup.add(step);
+            }
+
+            // Paredes Externas
+            createWall(0, 4.5, -22, 44, 9, 1, wallMat);
+            createWall(-12.8, 4.5, 22, 18.4, 9, 1, wallMat);
+            createWall(12.8, 4.5, 22, 18.4, 9, 1, wallMat);
+            createWall(0, 6.25, 22, 7.2, 5.5, 1, wallMat);
+            createWall(-22, 4.5, 0, 1, 9, 44, wallMat);
+            createWall(22, 4.5, 0, 1, 9, 44, wallMat);
+
+            // Laterais da Escada
+            createWall(-2.75, 2.25, 1.0, 0.3, 4.5, 10.4, woodMat);
+            createWall(2.75, 2.25, 1.0, 0.3, 4.5, 10.4, woodMat);
+
+            // Ala Oeste 1º Andar (Totalmente fechada)
+            createWall(-9, 2.25, -12, 0.6, 4.5, 20.4, wallMat);
+            createWall(-9, 2.25, 12, 0.6, 4.5, 20.4, wallMat);
+            createWall(-9, 3.9, 0, 0.6, 1.2, 3.6, wallMat);
+
+            // Ala Leste 1º Andar (Totalmente fechada)
+            createWall(9, 2.25, -12, 0.6, 4.5, 20.4, wallMat);
+            createWall(9, 2.25, 12, 0.6, 4.5, 20.4, wallMat);
+            createWall(9, 3.9, 0, 0.6, 1.2, 3.6, wallMat);
+
+            // Corrimãos 2º Andar
+            createWall(-7, 5.1, 1, 0.3, 1.2, 14, woodMat);
+            createWall(7, 5.1, 1, 0.3, 1.2, 14, woodMat);
+            createWall(0, 5.1, 8, 14.3, 1.2, 0.3, woodMat);
+            createWall(-4.8, 5.1, -6, 4.6, 1.2, 0.3, woodMat);
+            createWall(4.8, 5.1, -6, 4.6, 1.2, 0.3, woodMat);
+
+            // Suíte Superior 2º Andar (Totalmente fechada)
+            createWall(-11, 6.75, -15, 0.6, 4.5, 14.4, upperWallMat);
+            createWall(-11, 6.75, 9, 0.6, 4.5, 26.4, upperWallMat);
+            createWall(-11, 8.4, -6, 0.6, 1.2, 3.6, upperWallMat);
+
+        } else if (mapId === 'labirinto') {
+            scene.background = new THREE.Color(0x050705);
+            scene.fog = new THREE.FogExp2(0x050705, 0.045);
+
+            const stoneWall = new THREE.MeshStandardMaterial({ color: 0x3b423c, roughness: 0.92 });
+            const mossWall = new THREE.MeshStandardMaterial({ color: 0x28362a, roughness: 0.95 });
+            const stoneFloor = new THREE.MeshStandardMaterial({ color: 0x181c18, roughness: 0.9 });
+
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), stoneFloor);
+            floor.rotation.x = -Math.PI / 2;
+            mapGroup.add(floor);
+
+            const roof = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), stoneWall);
+            roof.rotation.x = Math.PI / 2;
+            roof.position.y = 4.6;
+            mapGroup.add(roof);
+
+            createWall(0, 2.3, -22, 44, 4.6, 1, stoneWall);
+            createWall(-12.8, 2.3, 22, 18.4, 4.6, 1, stoneWall);
+            createWall(12.8, 2.3, 22, 18.4, 4.6, 1, stoneWall);
+            createWall(0, 3.9, 22, 7.2, 1.4, 1, stoneWall);
+            createWall(-22, 2.3, 0, 1, 4.6, 44, stoneWall);
+            createWall(22, 2.3, 0, 1, 4.6, 44, stoneWall);
+
+            createWall(-8, 2.3, -15, 0.8, 4.6, 14.4, stoneWall);
+            createWall(-8, 2.3, 9, 0.8, 4.6, 26.4, mossWall);
+            createWall(-8, 3.95, -6, 0.8, 1.3, 3.6, stoneWall);
+
+            createWall(8, 2.3, -15, 0.8, 4.6, 14.4, stoneWall);
+            createWall(8, 2.3, 9, 0.8, 4.6, 26.4, mossWall);
+            createWall(8, 3.95, -6, 0.8, 1.3, 3.6, stoneWall);
+
+            createWall(0, 2.3, 4, 7, 4.6, 0.8, stoneWall);
+            createWall(0, 2.3, -6, 7, 4.6, 0.8, mossWall);
+
+        } else if (mapId === 'hospital') {
+            scene.background = new THREE.Color(0x030709);
+            scene.fog = new THREE.FogExp2(0x030709, 0.04);
+
+            const tileWall = new THREE.MeshStandardMaterial({ color: 0x3b4d54, roughness: 0.65 });
+            const dirtyWall = new THREE.MeshStandardMaterial({ color: 0x2a363b, roughness: 0.8 });
+            const tileFloor = new THREE.MeshStandardMaterial({ color: 0x162024, roughness: 0.6 });
+
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), tileFloor);
+            floor.rotation.x = -Math.PI / 2;
+            mapGroup.add(floor);
+
+            const roof = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), dirtyWall);
+            roof.rotation.x = Math.PI / 2;
+            roof.position.y = 4.6;
+            mapGroup.add(roof);
+
+            createWall(0, 2.3, -22, 44, 4.6, 1, tileWall);
+            createWall(-12.8, 2.3, 22, 18.4, 4.6, 1, tileWall);
+            createWall(12.8, 2.3, 22, 18.4, 4.6, 1, tileWall);
+            createWall(0, 3.9, 22, 7.2, 1.4, 1, tileWall);
+            createWall(-22, 2.3, 0, 1, 4.6, 44, tileWall);
+            createWall(22, 2.3, 0, 1, 4.6, 44, tileWall);
+
+            createWall(-8, 2.3, -12, 0.6, 4.6, 20.4, dirtyWall);
+            createWall(-8, 2.3, 12, 0.6, 4.6, 20.4, tileWall);
+            createWall(-8, 3.95, 0, 0.6, 1.3, 3.6, tileWall);
+
+            createWall(8, 2.3, -12, 0.6, 4.6, 20.4, dirtyWall);
+            createWall(8, 2.3, 12, 0.6, 4.6, 20.4, tileWall);
+            createWall(8, 3.95, 0, 0.6, 1.3, 3.6, tileWall);
+
+            createWall(0, 0.6, 8, 5, 1.2, 1.2, tileWall);
+            createWall(0, 2.3, -8, 6, 4.6, 0.6, dirtyWall);
+        }
+    }
+
+    // --- PORTAS INTERATIVAS ---
+    const doorObjects = {};
+
+    function buildDoors(doorsList) {
+        Object.values(doorObjects).forEach(d => scene.remove(d.pivot));
+        for (let k in doorObjects) delete doorObjects[k];
+
+        doorsList.forEach(d => {
+            const width = d.isExit ? 3.6 : 3.2;
+            const height = 3.3;
+
+            const pivot = new THREE.Group();
+            pivot.position.set(d.x, d.y - height / 2, d.z);
+            pivot.rotation.y = d.rotY;
+
+            const doorColor = d.isExit ? 0x06d6a0 : (d.requiredKey === 'key_east' ? 0x3a86ff : (d.requiredKey === 'key_upper' ? 0xe63946 : 0xffbe0b));
+            const mat = new THREE.MeshStandardMaterial({
+                color: d.isExit ? 0x4a151b : 0x5c3a21,
+                roughness: 0.6
+            });
+
+            const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.25), mat);
+            doorMesh.position.set(0, height / 2, 0);
+            pivot.add(doorMesh);
+
+            const badge = new THREE.Mesh(
+                new THREE.BoxGeometry(0.4, 0.4, 0.3),
+                new THREE.MeshStandardMaterial({ color: doorColor, emissive: doorColor, emissiveIntensity: 0.4 })
+            );
+            badge.position.set(width * 0.3, height * 0.52, 0);
+            pivot.add(badge);
+
+            scene.add(pivot);
+
+            const colliderBox = new THREE.Box3().setFromCenterAndSize(
+                new THREE.Vector3(d.x, d.y, d.z),
+                new THREE.Vector3(
+                    Math.abs(Math.cos(d.rotY)) > 0.5 ? width : 0.6,
+                    height,
+                    Math.abs(Math.sin(d.rotY)) > 0.5 ? width : 0.6
+                )
+            );
+
+            doorObjects[d.id] = { data: d, pivot, colliderBox, doorMesh, badge };
+            applyDoorState(d.id, d.unlocked, d.open);
+        });
+    }
+
+    function applyDoorState(doorId, unlocked, open) {
+        const obj = doorObjects[doorId];
+        if (!obj) return;
+        obj.data.unlocked = unlocked;
+        obj.data.open = open;
+
+        obj.pivot.rotation.y = obj.data.rotY + (open ? Math.PI / 2.1 : 0);
+        if (unlocked) {
+            obj.badge.material.color.setHex(0x00ff44);
+            obj.badge.material.emissive.setHex(0x00aa22);
+        }
+    }
+
+    // --- ARMÁRIOS PARA ESCONDERIJO ---
+    const lockerObjects = {};
+
+    function buildLockers(lockersList) {
+        Object.values(lockerObjects).forEach(l => scene.remove(l.group));
+        for (let k in lockerObjects) delete lockerObjects[k];
+
+        const metalMat = new THREE.MeshStandardMaterial({ color: 0x2d3748, metalness: 0.6, roughness: 0.4 });
+        const doorLockerMat = new THREE.MeshStandardMaterial({ color: 0x4a5568, metalness: 0.5, roughness: 0.5 });
+
+        lockersList.forEach(l => {
+            const group = new THREE.Group();
+            group.position.set(l.x, l.y, l.z);
+            group.rotation.y = l.rotY;
+
+            const back = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.4, 0.1), metalMat);
+            back.position.set(0, 1.2, -0.55);
+            const leftSide = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.4, 1.2), metalMat);
+            leftSide.position.set(-0.6, 1.2, 0);
+            const rightSide = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.4, 1.2), metalMat);
+            rightSide.position.set(0.6, 1.2, 0);
+            const top = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 1.2), metalMat);
+            top.position.set(0, 2.35, 0);
+
+            const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.2, 0.08), doorLockerMat);
+            frontDoor.position.set(0, 1.15, 0.56);
+
+            group.add(back, leftSide, rightSide, top, frontDoor);
+            scene.add(group);
+
+            const box = new THREE.Box3().setFromCenterAndSize(
+                new THREE.Vector3(l.x, l.y + 1.2, l.z),
+                new THREE.Vector3(1.3, 2.4, 1.3)
+            );
+            staticWalls.push(box);
+
+            lockerObjects[l.id] = { data: l, group, frontDoor };
+        });
+    }
+
+    // --- MÓVEIS COM PILHAS ---
+    const batteryObjects = {};
+
+    function buildBatteries(batList) {
+        Object.values(batteryObjects).forEach(b => scene.remove(b.group));
+        for (let k in batteryObjects) delete batteryObjects[k];
+
+        const tableMat = new THREE.MeshStandardMaterial({ color: 0x4a2c11, roughness: 0.7 });
+        const batBodyMat = new THREE.MeshStandardMaterial({ color: 0x00b4d8, emissive: 0x0077b6, emissiveIntensity: 0.5 });
+        const batCapMat = new THREE.MeshStandardMaterial({ color: 0xffd166, metalness: 0.8 });
+
+        batList.forEach(b => {
+            const group = new THREE.Group();
+            group.position.set(b.x, b.y, b.z);
+
+            const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 0.8), tableMat);
+            cabinet.position.y = 0.45;
+            group.add(cabinet);
+
+            staticWalls.push(new THREE.Box3().setFromCenterAndSize(
+                new THREE.Vector3(b.x, b.y + 0.45, b.z),
+                new THREE.Vector3(1.4, 0.9, 0.8)
+            ));
+
+            const batMesh = new THREE.Group();
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.25, 12), batBodyMat);
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 12), batCapMat);
+            cap.position.y = 0.14;
+            batMesh.add(cyl, cap);
+            batMesh.position.y = 1.1;
+            batMesh.visible = !b.taken;
+            group.add(batMesh);
+
+            scene.add(group);
+            batteryObjects[b.id] = { data: b, group, batMesh };
+        });
+    }
+
+    // --- CHAVES ---
+    const itemObjects = {};
+
+    function spawnItems(itemsData) {
+        Object.values(itemObjects).forEach(m => scene.remove(m.mesh));
+        for (let key in itemObjects) delete itemObjects[key];
+
+        itemsData.forEach(item => {
+            if (!item.collected) {
+                const geo = new THREE.OctahedronGeometry(0.35);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: item.color,
+                    emissive: item.color,
+                    emissiveIntensity: 0.5,
+                    roughness: 0.2
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(item.x, item.y, item.z);
+                scene.add(mesh);
+                itemObjects[item.id] = { data: item, mesh };
+            }
+        });
+    }
+
+    // --- CONFIGURAÇÃO DO GLTFLOADER (DRACO + MESHOPT) ---
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
+
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+    gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+
+    // --- MONSTRO COM SUPORTE A monstro2_2.glb ---
+    const monsterGroup = new THREE.Group();
+    monsterGroup.visible = false;
+
+    const monsterFallback = new THREE.Group();
+    const monsterBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.48, 1.8, 12),
+        new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.3 })
+    );
+    monsterBody.position.y = 0.9;
+    monsterFallback.add(monsterBody);
+
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.07), eyeMat);
+    leftEye.position.set(-0.14, 1.55, 0.36);
+    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.07), eyeMat);
+    rightEye.position.set(0.14, 1.55, 0.36);
+    monsterFallback.add(leftEye, rightEye);
+    monsterGroup.add(monsterFallback);
+
+    const monsterLight = new THREE.PointLight(0xff0000, 3.0, 9);
+    monsterLight.position.set(0, 1.5, 0.3);
+    monsterGroup.add(monsterLight);
+    scene.add(monsterGroup);
+
+    const monsterAnim = {
+        mixer: null,
+        actions: {},
+        currentAction: null,
+        loaded: false
+    };
+
+    function switchMonsterAnimation(stateName) {
+        if (!monsterAnim.loaded || !monsterAnim.currentAction) return;
+        if (stateName === 'attack') {
+            monsterAnim.currentAction.timeScale = 2.2;
+        } else if (stateName === 'chase') {
+            monsterAnim.currentAction.timeScale = 1.6;
+        } else {
+            monsterAnim.currentAction.timeScale = 1.0;
+        }
+    }
+
+    function setupMonsterModel(gltf) {
+        monsterGroup.remove(monsterFallback);
+
+        const monsterModel = gltf.scene;
+        monsterModel.updateMatrixWorld(true);
+
+        monsterModel.traverse((child) => {
+            if (child.isMesh) {
+                child.frustumCulled = false;
+                if (child.material) {
+                    child.material.side = THREE.DoubleSide;
+                    if (child.material.map) {
+                        child.material.map.colorSpace = THREE.SRGBColorSpace;
+                        child.material.map.needsUpdate = true;
+                    }
+                    child.material.needsUpdate = true;
+                }
+            }
+        });
+
+        const rawBox = new THREE.Box3().setFromObject(monsterModel);
+        const rawHeight = rawBox.max.y - rawBox.min.y;
+        const scale = (rawHeight > 0.1 && rawHeight < 50) ? (1.85 / rawHeight) : 1.0;
+        monsterModel.scale.setScalar(scale);
+        monsterModel.updateMatrixWorld(true);
+
+        const scaledBox = new THREE.Box3().setFromObject(monsterModel);
+        const center = scaledBox.getCenter(new THREE.Vector3());
+        monsterModel.position.set(-center.x, -scaledBox.min.y, -center.z);
+
+        monsterGroup.add(monsterModel);
+
+        if (gltf.animations && gltf.animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(monsterModel);
+            const mainClip = THREE.AnimationClip.findByName(gltf.animations, 'Take 001') || gltf.animations[0];
+            const action = mixer.clipAction(mainClip);
+            action.setLoop(THREE.LoopRepeat);
+            action.play();
+
+            monsterAnim.mixer = mixer;
+            monsterAnim.actions = { main: action };
+            monsterAnim.currentAction = action;
+        }
+
+        monsterAnim.loaded = true;
+    }
+
+    const monsterPaths = ['/models/monstro2_2.glb', './models/monstro2_2.glb', '/models/monstro.glb'];
+    function tryLoadMonster(index = 0) {
+        if (index >= monsterPaths.length) return;
+        gltfLoader.load(
+            monsterPaths[index],
+            (gltf) => setupMonsterModel(gltf),
+            undefined,
+            () => tryLoadMonster(index + 1)
+        );
+    }
+    tryLoadMonster(0);
+
+    // --- INTERAÇÃO LOCAL (SINGLE-PLAYER) ---
+    function handleInteract() {
+        if (!isAlive || hasEscaped) return;
+
+        if (isHidden && hiddenLockerId) {
+            const lockerObj = lockerObjects[hiddenLockerId];
+            if (lockerObj) {
+                const l = lockerObj.data;
+                l.occupied = false;
+                l.monsterWasNear = false;
+                isHidden = false;
+                hiddenLockerId = null;
+                document.getElementById('safe-banner').style.display = 'none';
+
+                const exitOffset = 1.25;
+                camera.position.set(
+                    l.x + Math.sin(l.rotY) * exitOffset,
+                    l.y + 1.7,
+                    l.z + Math.cos(l.rotY) * exitOffset
+                );
+                showToast('Você saiu do armário.');
+            }
+            return;
+        }
+
+        const px = camera.position.x;
+        const py = camera.position.y;
+        const pz = camera.position.z;
+
+        // 1. Pegar chaves
+        for (let itemObj of Object.values(itemObjects)) {
+            const item = itemObj.data;
+            if (!item.collected) {
+                const dist = Math.hypot(px - item.x, pz - item.z);
+                if (dist < 2.2 && Math.abs((py - 0.7) - item.y) < 2.0) {
+                    item.collected = true;
+                    myKeyIds.push(item.id);
+                    myKeyNames.push(item.name);
+                    scene.remove(itemObj.mesh);
+                    delete itemObjects[item.id];
+                    updateKeysUI();
+                    showToast(`Você pegou: ${item.name}! Leve-a até a porta correspondente.`);
+                    return;
+                }
+            }
+        }
+
+        // 2. Abrir / Destrancar portas
+        for (let doorObj of Object.values(doorObjects)) {
+            const d = doorObj.data;
+            const dist = Math.hypot(px - d.x, pz - d.z);
+            if (dist < 2.8 && Math.abs(py - d.y) < 2.2) {
+                if (!d.unlocked) {
+                    if (myKeyIds.includes(d.requiredKey)) {
+                        applyDoorState(d.id, true, true);
+                        showToast(`${d.name} foi destrancada!`);
+                    } else {
+                        showToast('Trancada! Você precisa da chave desta sala.');
+                    }
+                } else {
+                    applyDoorState(d.id, true, !d.open);
+                    showToast(d.open ? `${d.name} aberta.` : `${d.name} fechada.`);
+                }
+                return;
+            }
+        }
+
+        // 3. Pegar pilhas
+        for (let batObj of Object.values(batteryObjects)) {
+            const b = batObj.data;
+            if (!b.taken) {
+                const dist = Math.hypot(px - b.x, pz - b.z);
+                if (dist < 2.4 && Math.abs((py - 1.7) - b.y) < 2.0) {
+                    b.taken = true;
+                    batObj.batMesh.visible = false;
+                    battery = Math.min(100, battery + 45);
+                    if (!flashlightOn) {
+                        flashlightOn = true;
+                        updateFlashlightVisual();
+                    }
+                    showToast('🔋 Pilha coletada! +45% de bateria na lanterna.');
+                    return;
+                }
+            }
+        }
+
+        // 4. Entrar nos armários
+        for (let lockerObj of Object.values(lockerObjects)) {
+            const l = lockerObj.data;
+            const dist = Math.hypot(px - l.x, pz - l.z);
+            if (dist < 2.4 && Math.abs((py - 1.7) - l.y) < 2.0) {
+                if (!l.occupied) {
+                    l.occupied = true;
+                    l.monsterWasNear = false;
+                    isHidden = true;
+                    hiddenLockerId = l.id;
+                    document.getElementById('safe-banner').style.display = 'none';
+                    camera.position.set(l.x, l.y + 1.7, l.z);
+                    camera.rotation.set(0, l.rotY, 0);
+                    showToast('Você está escondido. O monstro perdeu seu rastro.');
+                }
+                return;
+            }
+        }
+    }
+
+    // --- MOVIMENTAÇÃO E COLISÃO ---
+    const keys = { w: false, a: false, s: false, d: false, shift: false };
+    window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k in keys) keys[k] = true;
+    });
+    window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k in keys) keys[k] = false;
+    });
+
+    function computeSurfaceY(x, z, currentEyeY) {
+        if (currentMapId !== 'mansao') return 1.7;
+        const feetY = currentEyeY - 1.7;
+        if (Math.abs(x) <= 2.6 && z >= -4.0 && z <= 6.0) {
+            const clampedZ = Math.max(-4.0, Math.min(6.0, z));
+            const progress = (6.0 - clampedZ) / 10.0;
+            return progress * 4.5 + 1.7;
+        }
+        if (feetY > 2.25) return 6.2;
+        return 1.7;
+    }
+
+    function computeMonsterFloorY(x, z, currentFootY) {
+        if (currentMapId !== 'mansao') return 0;
+        if (Math.abs(x) <= 2.6 && z >= -4.0 && z <= 6.0) {
+            const clampedZ = Math.max(-4.0, Math.min(6.0, z));
+            const progress = (6.0 - clampedZ) / 10.0;
+            return progress * 4.5;
+        }
+        if (currentFootY > 2.25) return 4.5;
+        return 0;
+    }
+
+    function checkCollision(newX, newY, newZ) {
+        const playerBox = new THREE.Box3(
+            new THREE.Vector3(newX - 0.38, newY - 1.4, newZ - 0.38),
+            new THREE.Vector3(newX + 0.38, newY + 0.2, newZ + 0.38)
+        );
+        for (let wall of staticWalls) {
+            if (playerBox.intersectsBox(wall)) return true;
+        }
+        for (let doorObj of Object.values(doorObjects)) {
+            if (!doorObj.data.open && playerBox.intersectsBox(doorObj.colliderBox)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function isMonsterBlocked(x, footY, z) {
+        if (x < -21.0 || x > 21.0 || z < -21.0 || z > 22.4) return true;
+        const mBox = new THREE.Box3(
+            new THREE.Vector3(x - 0.42, footY + 0.2, z - 0.42),
+            new THREE.Vector3(x + 0.42, footY + 1.75, z + 0.42)
+        );
+        for (let wall of monsterWallBoxes) {
+            if (mBox.intersectsBox(wall)) return true;
+        }
+        for (let doorObj of Object.values(doorObjects)) {
+            if (!doorObj.data.open && mBox.intersectsBox(doorObj.colliderBox)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // --- IA LOCAL DO MONSTRO ---
+    let endMatchTimeout = null;
+
+    function triggerPlayerDeath() {
+        if (!isAlive) return;
+        isAlive = false;
+        isHidden = false;
+        document.getElementById('safe-banner').style.display = 'none';
+        controls.unlock();
+        overlay.style.display = 'flex';
+        overlay.innerHTML = `
+            <h1 style="color:#ff0000">VOCÊ FOI ATINGIDO!</h1>
+            <p>Voltando para o menu principal...</p>
+        `;
+        clearTimeout(endMatchTimeout);
+        endMatchTimeout = setTimeout(() => {
+            returnToMainMenu('<span style="color:#ff4d4d;">💀 Você foi pego na última partida!</span>');
+        }, 3500);
+    }
+
+    function triggerPlayerEscape() {
+        if (hasEscaped) return;
+        hasEscaped = true;
+        document.getElementById('safe-banner').style.display = 'none';
+        controls.unlock();
+        overlay.style.display = 'flex';
+        overlay.innerHTML = `
+            <h1 style="color:#00ff44">VOCÊ ESCAPOU!</h1>
+            <p>Parabéns, você sobreviveu! Voltando para o menu principal...</p>
+        `;
+        clearTimeout(endMatchTimeout);
+        endMatchTimeout = setTimeout(() => {
+            returnToMainMenu('<span style="color:#10b981;">🏆 Você escapou com vida na última partida!</span>');
+        }, 3500);
+    }
+
+    function updateMonsterAI(delta) {
+        if (!gameStarted || !isAlive || hasEscaped) return;
+
+        if (!monsterState.active) {
+            spawnCountdownAcc += delta;
+            if (spawnCountdownAcc >= 1.0) {
+                const wholeSecs = Math.floor(spawnCountdownAcc);
+                spawnCountdownAcc -= wholeSecs;
+                spawnTimer = Math.max(0, spawnTimer - wholeSecs);
+                updateSpawnUI(spawnTimer, false);
+                if (spawnTimer === 0) {
+                    monsterState.active = true;
+                    monsterGroup.visible = true;
+                    updateSpawnUI(0, true);
+                    showToast('⚠️ A CRIATURA DESPERTOU! Use os armários para se esconder!');
+                }
+            }
+            return;
+        }
+
+        const playerDist = Math.hypot(camera.position.x - monsterState.x, camera.position.z - monsterState.z)
+            + Math.abs((camera.position.y - 1.7) - monsterState.y) * 2.5;
+
+        let targetX, targetY, targetZ, moveSpeed;
+
+        if (!isHidden && playerDist < 17) {
+            monsterState.chasing = true;
+            targetX = camera.position.x;
+            targetY = camera.position.y - 1.7;
+            targetZ = camera.position.z;
+            moveSpeed = monsterState.speed * 1.32;
+        } else {
+            monsterState.chasing = false;
+            const waypoints = activeMapState.waypoints;
+            const wp = waypoints[currentWaypoint % waypoints.length];
+            targetX = wp.x;
+            targetY = wp.y;
+            targetZ = wp.z;
+            moveSpeed = monsterState.speed * 0.85;
+
+            if (Math.hypot(wp.x - monsterState.x, wp.z - monsterState.z) < 1.2 && Math.abs(wp.y - monsterState.y) < 1.0) {
+                currentWaypoint = (currentWaypoint + 1) % waypoints.length;
+            }
+        }
+
+        const dx = targetX - monsterState.x;
+        const dz = targetZ - monsterState.z;
+        const dist2D = Math.hypot(dx, dz);
+
+        if (dist2D > 0.05) {
+            const stepX = (dx / dist2D) * moveSpeed * delta;
+            const stepZ = (dz / dist2D) * moveSpeed * delta;
+
+            const nextYX = computeMonsterFloorY(monsterState.x + stepX, monsterState.z, monsterState.y);
+            if (!isMonsterBlocked(monsterState.x + stepX, nextYX, monsterState.z)) {
+                monsterState.x += stepX;
+            }
+
+            const nextYZ = computeMonsterFloorY(monsterState.x, monsterState.z + stepZ, monsterState.y);
+            if (!isMonsterBlocked(monsterState.x, nextYZ, monsterState.z + stepZ)) {
+                monsterState.z += stepZ;
+            }
+
+            monsterState.y = computeMonsterFloorY(monsterState.x, monsterState.z, monsterState.y);
+        }
+
+        // Verifica aviso seguro quando jogador está escondido no armário
+        if (isHidden && hiddenLockerId && lockerObjects[hiddenLockerId]) {
+            const l = lockerObjects[hiddenLockerId].data;
+            const dLocker = Math.hypot(l.x - monsterState.x, l.z - monsterState.z);
+            const dyLocker = Math.abs(l.y - monsterState.y);
+            const isNearNow = (dLocker < 12 && dyLocker < 2.2);
+
+            if (l.monsterWasNear && !isNearNow) {
+                showSafeBanner();
+            }
+            l.monsterWasNear = isNearNow;
+        }
+
+        monsterState.attacking = (!isHidden && playerDist < 2.4);
+
+        monsterGroup.visible = true;
+        monsterGroup.position.set(monsterState.x, monsterState.y, monsterState.z);
+        monsterGroup.lookAt(camera.position.x, monsterState.y, camera.position.z);
+
+        if (monsterState.attacking) {
+            switchMonsterAnimation('attack');
+        } else if (monsterState.chasing) {
+            switchMonsterAnimation('chase');
+        } else {
+            switchMonsterAnimation('walk');
+        }
+
+        const vignette = document.getElementById('danger-vignette');
+        if (playerDist < 12 && !isHidden) {
+            const intensity = Math.max(0, (12 - playerDist) / 12);
+            vignette.style.boxShadow = `inset 0 0 ${80 + intensity * 110}px rgba(220, 0, 0, ${intensity * 0.85})`;
+        } else if (isHidden) {
+            vignette.style.boxShadow = 'inset 0 0 120px rgba(0, 0, 0, 0.92)';
+        } else {
+            vignette.style.boxShadow = 'inset 0 0 100px rgba(255, 0, 0, 0)';
+        }
+
+        if (!isHidden && playerDist < 1.35 && Math.abs((camera.position.y - 1.7) - monsterState.y) < 1.5) {
+            triggerPlayerDeath();
+        }
+    }
+
+    function updateInteractionPrompt() {
+        const promptEl = document.getElementById('interact-prompt');
+        if (!gameStarted || !controls.isLocked || !isAlive || hasEscaped) {
+            promptEl.style.display = 'none';
+            return;
+        }
+
+        if (isHidden) {
+            promptEl.innerText = 'Pressione [E] para sair do Armário';
+            promptEl.style.display = 'block';
+            return;
+        }
+
+        const px = camera.position.x;
+        const py = camera.position.y;
+        const pz = camera.position.z;
+
+        for (let itemObj of Object.values(itemObjects)) {
+            if (Math.hypot(px - itemObj.data.x, pz - itemObj.data.z) < 2.2 && Math.abs((py - 0.7) - itemObj.data.y) < 2.0) {
+                promptEl.innerText = `Pressione [E] para pegar ${itemObj.data.name}`;
+                promptEl.style.display = 'block';
+                return;
+            }
+        }
+
+        for (let doorObj of Object.values(doorObjects)) {
+            const d = doorObj.data;
+            if (Math.hypot(px - d.x, pz - d.z) < 2.8 && Math.abs(py - d.y) < 2.2) {
+                if (!d.unlocked) {
+                    promptEl.innerText = `Pressione [E] para usar chave em: ${d.name}`;
+                } else {
+                    promptEl.innerText = `Pressione [E] para ${d.open ? 'fechar' : 'abrir'} ${d.name}`;
+                }
+                promptEl.style.display = 'block';
+                return;
+            }
+        }
+
+        for (let batObj of Object.values(batteryObjects)) {
+            const b = batObj.data;
+            if (!b.taken && Math.hypot(px - b.x, pz - b.z) < 2.4 && Math.abs((py - 1.7) - b.y) < 2.0) {
+                promptEl.innerText = 'Pressione [E] para pegar Pilha de Lanterna';
+                promptEl.style.display = 'block';
+                return;
+            }
+        }
+
+        for (let lockerObj of Object.values(lockerObjects)) {
+            const l = lockerObj.data;
+            if (!l.occupied && Math.hypot(px - l.x, pz - l.z) < 2.4 && Math.abs((py - 1.7) - l.y) < 2.0) {
+                promptEl.innerText = 'Pressione [E] para se esconder no Armário';
+                promptEl.style.display = 'block';
+                return;
+            }
+        }
+
+        promptEl.style.display = 'none';
+    }
+
+    initMatch('mansao');
+
+    const clock = new THREE.Clock();
+    let walkBobTime = 0;
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const delta = Math.min(clock.getDelta(), 0.1);
+
+        Object.values(itemObjects).forEach(obj => {
+            obj.mesh.rotation.y += delta * 2;
+        });
+
+        Object.values(batteryObjects).forEach(obj => {
+            if (!obj.data.taken) obj.batMesh.rotation.y += delta * 1.5;
+        });
+
+        if (monsterGroup.visible && monsterAnim.mixer) {
+            monsterAnim.mixer.update(delta);
+        }
+
+        if (gameStarted && isAlive && !hasEscaped) {
+            if (flashlightOn) {
+                battery = Math.max(0, battery - delta * 1.6);
+                if (battery <= 0) {
+                    flashlightOn = false;
+                    updateFlashlightVisual();
+                }
+            }
+            const batPct = Math.round(battery);
+            document.getElementById('battery-text').innerText = `${batPct}%`;
+            const bar = document.getElementById('battery-bar');
+            bar.style.width = `${batPct}%`;
+            bar.style.background = batPct < 25 ? '#e63946' : '#ffd166';
+        }
+
+        if (gameStarted && controls.isLocked && isAlive && !hasEscaped && !isHidden) {
+            const speed = (keys.shift ? 7.0 : 4.2) * delta;
+            const forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+            forward.y = 0;
+            forward.normalize();
+
+            const right = new THREE.Vector3();
+            right.crossVectors(forward, camera.up).normalize();
+
+            let moveX = 0;
+            let moveZ = 0;
+
+            if (keys.w) { moveX += forward.x * speed; moveZ += forward.z * speed; }
+            if (keys.s) { moveX -= forward.x * speed; moveZ -= forward.z * speed; }
+            if (keys.d) { moveX += right.x * speed; moveZ += right.z * speed; }
+            if (keys.a) { moveX -= right.x * speed; moveZ -= right.z * speed; }
+
+            const isMoving = moveX !== 0 || moveZ !== 0;
+
+            if (isMoving) {
+                walkBobTime += delta * (keys.shift ? 14 : 9);
+                flashlightGroup.position.y = -0.28 + Math.sin(walkBobTime) * 0.015;
+                flashlightGroup.position.x = 0.32 + Math.cos(walkBobTime * 0.5) * 0.015;
+            }
+
+            const nextY = computeSurfaceY(camera.position.x + moveX, camera.position.z + moveZ, camera.position.y);
+
+            if (!checkCollision(camera.position.x + moveX, nextY, camera.position.z)) {
+                camera.position.x += moveX;
+            }
+            if (!checkCollision(camera.position.x, nextY, camera.position.z + moveZ)) {
+                camera.position.z += moveZ;
+            }
+            camera.position.y = computeSurfaceY(camera.position.x, camera.position.z, camera.position.y);
+
+            const floorLabel = document.getElementById('floor-indicator');
+            if (currentMapId === 'mansao') {
+                if (camera.position.y > 4.0) floorLabel.innerText = "2º Andar (Superior)";
+                else if (camera.position.y > 2.2) floorLabel.innerText = "Escadaria Central";
+                else floorLabel.innerText = "1º Andar (Térreo)";
+            } else if (currentMapId === 'labirinto') {
+                floorLabel.innerText = "Corredores Subterrâneos";
+            } else {
+                floorLabel.innerText = "Ala Médica";
+            }
+
+            // Verifica fuga pelo portão principal
+            const exitDoorObj = doorObjects['door_exit'];
+            if (exitDoorObj && exitDoorObj.data.unlocked && exitDoorObj.data.open && camera.position.z > 21.2 && Math.abs(camera.position.x) < 2.2) {
+                triggerPlayerEscape();
+            }
+        }
+
+        updateMonsterAI(delta);
+        updateInteractionPrompt();
+        renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+</script>
+</body>
+</html>
